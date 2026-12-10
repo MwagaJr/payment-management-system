@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Payment;
 use App\Models\Reconciliation;
+use App\Helpers\AuditHelper;
 
 class ReconciliationController extends Controller
 {
@@ -28,6 +29,15 @@ class ReconciliationController extends Controller
                 'matched'=>$matched,
                 'reconciled_at'=>now()
             ]
+        );
+
+        AuditHelper::log(
+            $request->user()->id,
+            'RECONCILE_PAYMENT',
+            'Payment',
+            $payment->id,
+            null,
+            $rec->toArray()
         );
 
         return response()->json([

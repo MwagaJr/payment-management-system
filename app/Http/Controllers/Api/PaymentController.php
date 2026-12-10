@@ -57,33 +57,31 @@ class PaymentController extends Controller
     {
         $payment = Payment::findOrFail($id);
 
-        $request->validate([
-            'amount'=>'nullable|numeric',
-            'status'=>'in:PENDING,PAID,FAILED,REVERSED'
+        $data = $request->validate([
+            'amount'      => 'nullable|numeric',
+            'status'      => 'sometimes|in:PENDING,PAID,FAILED,REVERSED',
+            'payer_name'  => 'nullable|string',
+            'payer_phone' => 'nullable|string',
         ]);
 
         $old = $payment->toArray();
 
-        if ($request->status === 'PAID') {
-            $payment->paid_at = now();
+        if (($data['status'] ?? null) === 'PAID' && $payment->status !== 'PAID') {
+            $data['paid_at'] = now();
         }
 
-        $payment->update($request->all());
-
-        // Safe user fetch
-        $user = $request->user();
+        $payment->update($data);
 
         AuditHelper::log(
-            $user ? $user->id : null,
+            $request->user()->id,
             'UPDATE_PAYMENT',
             'Payment',
             $payment->id,
             $old,
-            $payment->toArray()
+            $payment->fresh()->toArray()
         );
 
-        return response()->json($payment);
+        return response()->json($payment->fresh());
     }
 
 }
-
